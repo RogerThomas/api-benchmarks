@@ -3,17 +3,27 @@
 Benchmarks comparing API frameworks using **idiomatic, framework-recommended code**
 (no deep optimisations). The question: *how fast is each framework under best practices?*
 
+**Results are per core:** every framework, in every language, gets one pinned CPU core
+and one worker (Go `GOMAXPROCS=1`; the JVM's JIT and GC share the same core). See
+[Fairness & methodology](#fairness--methodology) for why.
+
 Everything runs inside docker. Frameworks are benched **one at a time** — for a given
 run, exactly one framework container is ever alive alongside the dependent services
 (Postgres, the upstream, the load-generator runner), so no two frameworks ever share a core or
 contend for host resources.
 
 > **Disclosure**: I'm also the author of [jero](https://pypi.org/project/jero/), one of
-> the frameworks benchmarked here. Every measure in this repo — equal resource budgets,
-> idiomatic code per framework, isolated single-framework runs, documented intended
-> differences — applies identically to jero and everyone else; nothing here is tuned in
-> its favor. Judge the methodology, not my word for it, and open an issue/PR if you spot
-> a framework being shortchanged.
+> the frameworks benchmarked here, and of the libraries the Python frameworks share:
+> [ryjwt](https://pypi.org/project/ryjwt/) (JWT), [lothc](https://pypi.org/project/lothc/)
+> (HTTP client) and [fastpg](https://pypi.org/project/fastpg/) (Postgres; Flask uses psycopg
+> because fastpg is async-only). Because the Python frameworks share them, Python-vs-Python
+> results compare the frameworks. Python-vs-Go/Java/Bun results also reflect these libraries
+> versus each language's usual ones.
+>
+> Every measure in this repo (equal resource budgets, idiomatic code per framework,
+> isolated single-framework runs, documented intended differences) applies identically to
+> jero and everyone else; nothing here is tuned in its favor. Judge the methodology, not
+> my word for it, and open an issue/PR if you spot a framework being shortchanged.
 
 ## Run
 
@@ -49,8 +59,8 @@ That's what the comparison tables use; every attempt is still recorded in TaglyD
 **Load generator:** [wrk](https://github.com/wg/wrk) (C, default — what TechEmpower
 uses) or [oha](https://github.com/hatoo/oha) (Rust, `--loadgen oha`), closed loop with
 `--vus` connections, on two dedicated cores. On EC2 the two agreed within 1–7% on every
-test (`reports/20261023T083334-{wrk,oha}`), wrk slightly higher throughout. k6 was dropped: on those two cores it saturated at
-~40–50k req/s, so it was capping the fastest frameworks instead of measuring them.
+test (`reports/20261023T083334-{wrk,oha}`), wrk slightly higher throughout. k6 isn't used: on those two cores it saturates at
+~40–50k req/s, which would cap the fastest frameworks instead of measuring them.
 
 **Success %** is the share of requests that got the expected status. Before the load, a
 correctness pass also checks the *body* of 100 responses (key fields per test, e.g.
@@ -78,17 +88,17 @@ report (markdown, chart, raw JSON) to `reports/<run-id>/`; see
 
 | Framework | Language | Server (1 worker) | Outbound HTTP client | DB driver |
 | --- | --- | --- | --- | --- |
-| jero, FastAPI, Litestar, Blacksheep | Python 3.14 | [peregrine](https://github.com/grepjava/peregrine) ASGI (uvloop) | lothc | fastpg |
-| Flask | Python 3.14 | peregrine WSGI (views inline) | lothc (sync) | psycopg |
-| Robyn, Django Bolt | Python 3.14 | built-in Rust server (Bolt: `manage.py runbolt`) | lothc | fastpg |
+| jero, FastAPI, Litestar, Blacksheep | Python 3.15 | [peregrine](https://github.com/grepjava/peregrine) ASGI (uvloop) | lothc | fastpg |
+| Flask | Python 3.15 | peregrine WSGI (views inline) | lothc (sync) | psycopg |
+| Django Bolt | Python 3.15 | built-in Rust server (`manage.py runbolt`) | lothc | fastpg |
 | Gin | Go | net/http (`GOMAXPROCS=1`) | net/http | pgx |
 | Elysia | Bun / TS | Bun native | `fetch` | Bun `SQL` |
 | Spring Boot | Java 25 | embedded Tomcat, virtual threads | RestClient (Apache HttpClient5) | JdbcTemplate (HikariCP) |
 
 All apps use idiomatic, framework-recommended code (no deep optimisations). The Python
 ASGI frameworks and Flask share peregrine as the server so the variable under test is the
-*framework*, not the server (Robyn and Django Bolt ship their own servers and
-aren't run under peregrine). peregrine was chosen on evidence: on identical images it beat
+*framework*, not the server (Django Bolt ships its own server and isn't run under
+peregrine). peregrine was chosen on evidence: on identical images it beat
 granian on every test, for jero (1.12–2.06×), FastAPI (1.04–1.59×) and Flask (1.31–1.43×);
 see `reports/20261023T135721/`. Python ASGI apps run on uvloop. Django Bolt queries
 the shared `users` table with raw fastpg — the same driver every other async framework in
@@ -97,11 +107,13 @@ doing different work than everyone else rather than a fair idiomatic difference.
 itself still depends on psycopg internally for its own `DATABASES` config to boot, even
 though the benchmarked query path never touches it.)
 
-The whole Python field runs **Python 3.14.9** (pinned base image): fastpg needs
-t-strings (>= 3.14.3), and its vendored wheel is cp314-only, which also rules out 3.15
-for now. **Robyn** publishes no cp314 wheels (and no sdist), so its Dockerfile stage
-builds the v0.88.0 release tarball with a Rust toolchain. Flask stays on psycopg because
-fastpg is async-only.
+The whole Python field runs **Python 3.15.2** (pinned base image). Flask stays on psycopg
+because fastpg is async-only.
+
+**Robyn** is left out for now: it doesn't support Python 3.15 yet (v0.88.0 builds against
+PyO3 0.27, which stops at 3.14). On 3.14 it was close to Litestar on every test: 43.6k vs
+49.2k, 26.7k vs 30.3k, 23.1k vs 26.6k and 22.1k vs 22.0k req/s on tests 1–4
+(`reports/20261113T094529/`).
 
 
 ## Tests
@@ -112,9 +124,7 @@ fastpg is async-only.
 3. **GET /catalog** — fetches a static JSON payload from the fast Rust (axum) `upstream`
    service and returns it. Public endpoint; the service-to-service call carries a bearer
    API key the upstream verifies. With every Python framework on the same Rust-backed HTTP
-   client (lothc, a typed wrapper over pyreqwest), this test differentiates *frameworks* —
-   historically, a pure-Python client (niquests) capped everyone at ~3k req/s and masked
-   the framework entirely.
+   client (lothc, a typed wrapper over pyreqwest), this test differentiates *frameworks*.
 4. **GET /users/me** — JWT-authenticated; id from the token, the rest from a Postgres
    `users` row.
 
@@ -132,14 +142,12 @@ The goal is *idiomatic per framework*, held to equal conditions and made scrutab
   torn down before the next one starts. Every framework gets an identical,
   contention-free environment — the same core, the same otherwise-idle host — so
   absolute numbers are comparable both within a run *and* across separate runs, so long
-  as the host itself is otherwise idle. (Earlier versions of this benchmark ran the full
-  fleet concurrently, each pinned to its own core; that measures *"the framework under
-  fleet-wide contention,"* a different and reasonable question, but not what this repo
-  now measures.)
+  as the host itself is otherwise idle. (Running the whole fleet concurrently, one core
+  each, would measure *the framework under fleet-wide contention*, a different question.)
 - **Nothing else on the measured core.** Each framework's healthcheck probes every 1s
   only until it's healthy, then hourly, so no probe runs mid-bench (a Python probe starts
   a whole interpreter, so this would otherwise cost some frameworks more than others).
-  Request/access logging is off everywhere (Robyn explicitly, via `--log-level WARNING`).
+  Request/access logging is off everywhere.
 - **One worker each.** Every service runs 1 worker: peregrine `--workers 1`, Gin
   `GOMAXPROCS=1`, Bun's single JS thread, Bolt `--processes 1`. Flask is synchronous
   (peregrine WSGI, views called inline — no `--wsgi-threads` pool). A thread sweep
@@ -185,7 +193,6 @@ The goal is *idiomatic per framework*, held to equal conditions and made scrutab
   | FastAPI | pydantic | typed (pydantic) + response-model re-validate | pydantic |
   | Litestar | msgspec Struct | typed (msgspec) | msgspec |
   | Blacksheep | pydantic (`FromJSON`) | typed (pydantic) | stdlib `json` (BlackSheep's default) |
-  | Robyn | pydantic (native param) | typed (pydantic) | orjson (`jsonify`/dicts) / pydantic |
   | Flask | pydantic | typed (pydantic) | stdlib `json` |
   | Django Bolt | msgspec Struct | typed (msgspec) + response re-validate | msgspec |
   | Gin | `ShouldBindJSON` struct | typed struct | `encoding/json` |

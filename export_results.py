@@ -252,7 +252,7 @@ TEST_HEADLINES: dict[str, tuple[str, str]] = {
 # frameworks that were actually part of this run.
 FRAMEWORK_FACTS: dict[str, dict[str, str]] = {
     "jero": {
-        "language": "Python 3.14",
+        "language": "Python 3.15",
         "server": "peregrine ASGI",
         "http_client": "lothc",
         "db_driver": "fastpg",
@@ -261,7 +261,7 @@ FRAMEWORK_FACTS: dict[str, dict[str, str]] = {
         "serializer": "msgspec",
     },
     "fastapi": {
-        "language": "Python 3.14",
+        "language": "Python 3.15",
         "server": "peregrine ASGI",
         "http_client": "lothc",
         "db_driver": "fastpg",
@@ -270,7 +270,7 @@ FRAMEWORK_FACTS: dict[str, dict[str, str]] = {
         "serializer": "pydantic",
     },
     "litestar": {
-        "language": "Python 3.14",
+        "language": "Python 3.15",
         "server": "peregrine ASGI",
         "http_client": "lothc",
         "db_driver": "fastpg",
@@ -279,7 +279,7 @@ FRAMEWORK_FACTS: dict[str, dict[str, str]] = {
         "serializer": "msgspec",
     },
     "blacksheep": {
-        "language": "Python 3.14",
+        "language": "Python 3.15",
         "server": "peregrine ASGI",
         "http_client": "lothc",
         "db_driver": "fastpg",
@@ -287,17 +287,8 @@ FRAMEWORK_FACTS: dict[str, dict[str, str]] = {
         "parses_upstream": "typed (pydantic)",
         "serializer": "stdlib json (BlackSheep default)",
     },
-    "robyn": {
-        "language": "Python 3.14",
-        "server": "built-in Rust server",
-        "http_client": "lothc",
-        "db_driver": "fastpg",
-        "validates_body": "pydantic (native param)",
-        "parses_upstream": "typed (pydantic)",
-        "serializer": "orjson (dicts) / pydantic",
-    },
     "flask": {
-        "language": "Python 3.14",
+        "language": "Python 3.15",
         "server": "peregrine WSGI",
         "http_client": "lothc (sync)",
         "db_driver": "psycopg",
@@ -306,7 +297,7 @@ FRAMEWORK_FACTS: dict[str, dict[str, str]] = {
         "serializer": "stdlib json",
     },
     "django-bolt": {
-        "language": "Python 3.14",
+        "language": "Python 3.15",
         "server": "built-in Rust server",
         "http_client": "lothc",
         "db_driver": "fastpg",
@@ -612,6 +603,12 @@ def _render_report(
         "",
         f"_Generated {datetime.now(UTC).isoformat(timespec='seconds')}_",
         "",
+        (
+            "**Per-core results:** every framework, in every language, gets one pinned "
+            "CPU core and one worker (Go `GOMAXPROCS=1`; the JVM's JIT and GC share the "
+            "same core)."
+        ),
+        "",
         "## Run configuration",
         "",
         "| | |",
@@ -654,7 +651,14 @@ def _render_report(
         (
             "The author of this benchmark suite is also the author of "
             "[jero](https://pypi.org/project/jero/), one of the frameworks benchmarked "
-            "here. Every measure above -- equal resource budgets, idiomatic code per "
+            "here, and of the libraries the Python frameworks share: "
+            "[ryjwt](https://pypi.org/project/ryjwt/) (JWT), "
+            "[lothc](https://pypi.org/project/lothc/) (HTTP client) and "
+            "[fastpg](https://pypi.org/project/fastpg/) (Postgres; Flask uses psycopg "
+            "because fastpg is async-only). Python-vs-Python results therefore compare "
+            "the frameworks. Python-vs-Go/Java/Bun results also reflect these libraries "
+            "versus each language's usual ones. "
+            "Every measure above -- equal resource budgets, idiomatic code per "
             "framework, isolated single-framework runs, documented intended "
             "differences -- applies identically to jero and everyone else; nothing "
             "here is tuned in its favor."
