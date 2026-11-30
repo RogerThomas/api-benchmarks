@@ -230,19 +230,6 @@ excluded**, so you see each framework's own cost.
 > actually delivers*. (`docker stats` needs ~1–2s per sample, so runs shorter than a few
 > seconds yield too few CPU samples to be meaningful — use `-s 5`+ for the CPU columns.)
 
-## HTTP client shootout
-
-A separate, standalone benchmark: which Python HTTP client is fastest for the outbound
-call every framework makes in test 3? One core vs the `upstream` service, sequential
-then concurrent, pyreqwest vs httpx2 vs aiohttp vs niquests.
-
-```bash
-task bench-http-clients                 # 10s/client, concurrency 64
-task bench-http-clients -- -d 20 -c 128 # override duration / concurrency
-```
-
-Builds and tears down its own stack (`compose.http-clients.yml`) — unrelated to `task bench`.
-
 ## Adding a Python framework
 
 1. Add a `[dependency-groups]` entry in `services/python/pyproject.toml`.
