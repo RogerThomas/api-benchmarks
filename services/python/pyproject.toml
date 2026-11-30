@@ -2,7 +2,7 @@
 name = "jero-benchmarks-python"
 version = "0.0.0"
 description = "Python API-framework benchmark targets. One uv dependency group per framework."
-requires-python = ">=3.14.3"
+requires-python = ">=3.15"
 dependencies = []
 
 [tool.uv]
@@ -11,8 +11,7 @@ dependencies = []
 package = false
 # The groups never share a venv (see below), so tell uv they're mutually
 # exclusive: each then resolves on its own, and one framework's caps can't hold
-# back the rest (robyn 0.88.0 pins uvloop<0.23, which would otherwise keep every
-# peregrine[uvloop] app on the old uvloop too).
+# back the rest.
 conflicts = [
     [
         { group = "jero" },
@@ -20,14 +19,9 @@ conflicts = [
         { group = "litestar" },
         { group = "flask" },
         { group = "blacksheep" },
-        { group = "robyn" },
         { group = "django-bolt" },
     ],
 ]
-
-[tool.uv.sources]
-# robyn publishes no cp314 wheels (and no sdist), so build its release tag from source.
-robyn = { url = "https://github.com/sparckles/Robyn/archive/refs/tags/v0.88.0.tar.gz" }
 
 # One group per framework. Each Dockerfile stage syncs ONLY its own group
 # (`uv sync --no-default-groups --group <fw>`) so deps never interfere.
@@ -36,16 +30,16 @@ jero = [
     "peregrine-server[uvloop]",
     "uvloop>=0.23.0",
     "ryjwt[msgspec]>=0.3.1",
-    "lothc[msgspec]>=0.3.0",
+    "lothc[msgspec]>=0.4.1",
     "fastpg>=0.2.2",
-    "jero>=0.4.0",
+    "jero>=0.4.1",
 ]
 fastapi = [
     "fastapi",
     "peregrine-server[uvloop]",
     "uvloop>=0.23.0",
     "ryjwt>=0.3.1",
-    "lothc[pydantic]>=0.3.0",
+    "lothc[pydantic]>=0.4.1",
     "fastpg[pydantic]>=0.2.2",
     "pydantic",
 ]
@@ -54,14 +48,14 @@ litestar = [
     "peregrine-server[uvloop]",
     "uvloop>=0.23.0",
     "ryjwt>=0.3.1",
-    "lothc[msgspec]>=0.3.0",
+    "lothc[msgspec]>=0.4.1",
     "fastpg>=0.2.2",
 ]
 flask = [
     "flask",
     "peregrine-server",
     "ryjwt>=0.3.1",
-    "lothc[pydantic]>=0.3.0",
+    "lothc[pydantic]>=0.4.1",
     "psycopg[binary,pool]",
     "pydantic",
 ]
@@ -70,16 +64,15 @@ blacksheep = [
     "peregrine-server[uvloop]",
     "uvloop>=0.23.0",
     "ryjwt>=0.3.1",
-    "lothc[pydantic]>=0.3.0",
+    "lothc[pydantic]>=0.4.1",
     "fastpg[pydantic]>=0.2.2",
     "pydantic",
 ]
-robyn = ["robyn", "ryjwt>=0.3.1", "lothc[pydantic]>=0.3.0", "fastpg[pydantic]>=0.2.2", "pydantic"]
 django-bolt = [
     "django>=5.2",
     "django-bolt",
     "msgspec",
     "ryjwt>=0.3.1",
-    "lothc>=0.3.0",
+    "lothc>=0.4.1",
     "fastpg>=0.2.2",
 ]

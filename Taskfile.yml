@@ -39,7 +39,7 @@ tasks:
   down:
     desc: Tear down any framework stack left running (safety net — `task bench` already cleans up after itself).
     cmd: |
-      files=$(ls compose.*.yml | grep -v compose.http-clients.yml | sed 's/^/-f /' | tr '\n' ' ')
+      files=$(ls compose.*.yml | sed 's/^/-f /' | tr '\n' ' ')
       docker compose $files down -v
 
   upstream-native:
@@ -49,19 +49,6 @@ tasks:
       echo "==> upstream on http://127.0.0.1:{{.PORT | default "6700"}} (GET /health, GET /data with bearer key)"
       UPSTREAM_API_KEY="{{.UPSTREAM_API_KEY | default "upk_bench_9f8e7d6c5b4a32100fedcba987654321"}}" \
       PORT="{{.PORT | default "6700"}}" cargo run --release
-
-  bench-http-clients:
-    desc: 'Outbound HTTP client shootout on one core vs the upstream. Override: task bench-http-clients -- -d 20 -c 128.'
-    cmds:
-      - defer: docker compose -f compose.http-clients.yml down -v
-      - |
-        d=$(echo "{{.CLI_ARGS}}" | sed -n 's/.*-d[= ]\{0,1\}\([0-9]*\).*/\1/p'); d=${d:-10}
-        c=$(echo "{{.CLI_ARGS}}" | sed -n 's/.*-c[= ]\{0,1\}\([0-9]*\).*/\1/p'); c=${c:-64}
-        echo "==> HTTP client shootout: ${d}s per client, concurrency ${c}"
-        DURATION="${d}" CONCURRENCY="${c}" \
-          docker compose -f compose.http-clients.yml up --build \
-            --abort-on-container-exit --exit-code-from bench
-
 
   format:
     desc: Format all Python code with ruff.

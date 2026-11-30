@@ -19,7 +19,7 @@ x-mem: &mem
 
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     deploy: *mem
     cpuset: "1,2"
     # Only one framework's pool (64 connections) is ever live at a time;

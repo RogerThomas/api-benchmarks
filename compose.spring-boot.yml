@@ -11,7 +11,7 @@ services:
     cpuset: "0"
     # No process/thread-per-worker knob to map WORKERS onto (see
     # services/spring-boot/src/main/resources/application.yaml) — ignored,
-    # like Robyn/Django Bolt's own servers.
+    # like Django Bolt's own server.
     environment:
       JWT_SECRET: "b7c1e9a4f2d68350a1c9e7b5d3f10864a2c6e8b0d4f79351"
       UPSTREAM_URL: http://upstream:8000
