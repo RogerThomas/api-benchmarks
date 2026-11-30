@@ -82,7 +82,7 @@ At the end of a run it prints one table per test — throughput, latency, succes
 and per-container resource use (CPU/mem + sparklines), rows sorted by req/s with
 vs-jero multipliers — and every attempt is recorded in TaglyDB. It also writes a full
 report (markdown, chart, raw JSON) to `reports/<run-id>/`; see
-`reports/20261023T091453/report.md` for a complete one.
+[`reports/20261130T122942/report.md`](reports/20261130T122942/report.md) for the latest full run.
 
 ## Frameworks & servers
 
