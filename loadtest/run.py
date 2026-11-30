@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     tests: str = "test1 test2 test3 test4"
     runs: int = 3
     duration: str = "10s"
-    vus: str = "50"
+    vus: str = "100"
     workers: int = 1
     loadgen: str = "wrk"
     jwt_secret: str

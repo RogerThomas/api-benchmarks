@@ -10,8 +10,8 @@ import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Service;
 
-// Verifies the shared HS256 token every framework in this benchmark mints the
-// same way (see loadtest/lib/common.js) — same contract as ryjwt elsewhere.
+// Verifies the HS256 bearer token the load generator mints (loadtest/run.py `_token`),
+// the same token every framework here verifies.
 @Service
 public class JwtService {
 

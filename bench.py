@@ -48,7 +48,6 @@ type Framework = Literal[
     "litestar",
     "flask",
     "blacksheep",
-    "robyn",
     "gin",
     "elysia",
     "spring-boot",

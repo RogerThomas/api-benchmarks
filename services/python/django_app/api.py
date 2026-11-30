@@ -18,8 +18,6 @@ Named `api.py` (not `bolt_api.py`): `manage.py runbolt` autodiscovers
 BoltAPI instances by looking for that exact module name in each installed app.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Literal
 from uuid import uuid4

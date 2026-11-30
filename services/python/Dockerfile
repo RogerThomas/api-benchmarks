@@ -13,39 +13,28 @@
 FROM debian:trixie-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/python \
     UV_PYTHON_PREFERENCE=only-managed \
-    UV_PYTHON=3.14.9 \
+    UV_PYTHON=3.15.2 \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
-RUN uv python install 3.14.9
+RUN uv python install 3.15.2
 # A runtime copy without what no app here uses (pip, IDLE, Tcl/Tk, headers);
 # the build stages keep the full install, headers included, for compiling.
 RUN cp -a /python /python-runtime \
-    && cd /python-runtime/cpython-3.14.9-* \
+    && cd /python-runtime/cpython-3.15.2-* \
     && rm -rf include share lib/tcl* lib/tk* lib/itcl* lib/thread* lib/libtcl* lib/libtk* \
-        lib/python3.14/site-packages/pip* lib/python3.14/ensurepip \
-        lib/python3.14/idlelib lib/python3.14/tkinter lib/python3.14/turtledemo \
-        lib/python3.14/lib-dynload/_tkinter*
+        lib/python3.15/site-packages/pip* lib/python3.15/ensurepip \
+        lib/python3.15/idlelib lib/python3.15/tkinter lib/python3.15/turtledemo \
+        lib/python3.15/lib-dynload/_tkinter*
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-# uv sync --locked reads every path source in the lock, even ones this group doesn't use.
-COPY vendor ./vendor
-
-# Rust toolchain + C compiler, for the frameworks uv has to build from source.
-FROM build AS build-rust
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
-    && rm -rf /var/lib/apt/lists/*
-COPY --from=rust:1.99-slim-trixie /usr/local/cargo /usr/local/cargo
-COPY --from=rust:1.99-slim-trixie /usr/local/rustup /usr/local/rustup
-ENV CARGO_HOME=/usr/local/cargo RUSTUP_HOME=/usr/local/rustup \
-    PATH="/usr/local/cargo/bin:$PATH"
 
 # What every framework image starts from: distroless (glibc + libgcc/libstdc++),
 # pinned by digest, plus the interpreter.
-FROM gcr.io/distroless/cc-debian13@sha256:d74d144baa124dd9defd01d71872bb56c49d4441dba6153ccf790364f97e64b1 AS runtime
+FROM gcr.io/distroless/cc-debian13@sha256:e8343d4a7da8bb210df0c3ea29de38bbadbba6c773bed0cd8bde506fca3a5c44 AS runtime
 COPY --from=build /python-runtime /python
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH"
@@ -55,7 +44,7 @@ EXPOSE 8000
 # ASGI frameworks (jero/fastapi/litestar/blacksheep) and Flask (WSGI) all
 # launch under peregrine via serve.py. Flask runs its views inline on the
 # worker (peregrine's default, no --wsgi-threads pool) for 1-core parity.
-# Robyn and Django Bolt ship their own servers.
+# Django Bolt ships its own server.
 #
 # The uv cache lives in a BuildKit cache mount: it speeds up rebuilds here and
 # never lands in an image layer.
@@ -104,16 +93,6 @@ FROM runtime AS blacksheep
 COPY --from=blacksheep-build /app/.venv /app/.venv
 COPY apps/blacksheep_app.py ./blacksheep_app.py
 CMD ["python", "serve.py", "peregrine", "blacksheep_app:app"]
-
-# --- robyn (own server) ------------------------------------------------------
-# No cp314 wheels on PyPI: uv builds it from the release tarball (Rust + C).
-FROM build-rust AS robyn-build
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-default-groups --group robyn
-
-FROM runtime AS robyn
-COPY --from=robyn-build /app/.venv /app/.venv
-COPY apps/robyn_app.py ./robyn_app.py
-CMD ["python", "serve.py", "robyn"]
 
 # --- django-bolt (own server: manage.py runbolt) -----------------------------
 FROM build AS django-bolt-build

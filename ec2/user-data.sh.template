@@ -47,7 +47,7 @@ for pair in __IMAGES__; do
   svc="${pair%%=*}"
   ref="$REPO:$svc-${pair#*=}"
   local_name="jero-benchmarks-$svc"
-  if [ "$svc" = postgres ]; then local_name=postgres:18-alpine; fi
+  if [ "$svc" = postgres ]; then local_name=postgres:19-alpine; fi
   (docker pull -q "$ref" && docker tag "$ref" "$local_name") &
   pids="$pids $!"
 done

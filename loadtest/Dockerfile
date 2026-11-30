@@ -4,7 +4,7 @@
 # layout (/app/vendor + /app/loadtest).
 FROM alpine:3.24 AS build
 RUN apk add --no-cache python3
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /bin/uv
 WORKDIR /app
 COPY vendor ./vendor
 WORKDIR /app/loadtest
@@ -25,8 +25,8 @@ RUN apk add --no-cache python3 docker-cli wrk
 # oha's release binary is static, so it runs on Alpine as-is. arm64 only, like
 # the rest of this fleet (Apple Silicon locally, Graviton on EC2).
 ADD --chmod=755 \
-    --checksum=sha256:99a790eb8c3e0feaca974bd6b32f0f8d4426a0c5b289f39e833e5b2c7529cd39 \
-    https://github.com/hatoo/oha/releases/download/v1.16.0/oha-linux-arm64 /usr/local/bin/oha
+    --checksum=sha256:0b360c858f6277a5fca691d38adbd2dbc8c344d049ddf1a12fee8a762351ea24 \
+    https://github.com/hatoo/oha/releases/download/v1.17.0/oha-linux-arm64 /usr/local/bin/oha
 WORKDIR /app/loadtest
 ENV PATH="/app/loadtest/.venv/bin:$PATH"
 COPY --from=build /app/loadtest/.venv /app/loadtest/.venv

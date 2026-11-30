@@ -107,7 +107,7 @@ def _pushed_commit() -> str:
 _SHARED_IMAGES = ["postgres", "upstream", "runner"]
 _TAG_RE = re.compile(r"(?P<service>.+)-(?P<version>\d{4}\.\d{2}\.\d{2}\.\d{2})")
 _SRC_TAG_RE = re.compile(r"(?P<service>.+)-src-(?P<key>[0-9a-f]{12})")
-_POSTGRES = "postgres:18-alpine"
+_POSTGRES = "postgres:19-alpine"
 # The Python frameworks share one build context (services/python); each image
 # COPYs only its own app files on top of the shared ones (see its Dockerfile).
 _PYTHON_OWN_FILES = {
@@ -116,7 +116,6 @@ _PYTHON_OWN_FILES = {
     "litestar": ["apps/litestar_app.py"],
     "flask": ["apps/flask_app.py"],
     "blacksheep": ["apps/blacksheep_app.py"],
-    "robyn": ["apps/robyn_app.py"],
     "django-bolt": ["manage.py", "django_app"],
 }
 
@@ -134,7 +133,7 @@ def _git_files(*pathspecs: str) -> str:
 
 
 def _postgres_digest() -> str:
-    """Digest of postgres:18-alpine's current arm64 image on Docker Hub."""
+    """Digest of the postgres image's current arm64 build on Docker Hub."""
     index = json.loads(local["docker"]["buildx", "imagetools", "inspect", "--raw", _POSTGRES]())
     for entry in index["manifests"]:
         platform = entry.get("platform", {})
